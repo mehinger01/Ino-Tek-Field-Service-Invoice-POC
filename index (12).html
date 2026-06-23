@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ino-Tek — Field Service to Invoice</title>
+<style>
+  :root {
+    --ink: #14213d;          /* deep navy — safety/authority */
+    --ink-soft: #3a4a6b;
+    --steel: #5b6b85;
+    --line: #d9dee8;
+    --line-soft: #eef1f6;
+    --paper: #ffffff;
+    --bg: #f3f5f9;
+    --safety: #f0a500;       /* hazard amber accent */
+    --safety-deep: #c98700;
+    --go: #1a7a4c;           /* "in calibration" green */
+    --alarm: #c0392b;
+    --shadow: 0 1px 2px rgba(20,33,61,.06), 0 8px 28px rgba(20,33,61,.08);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
+
+  /* ---- Top bar ---- */
+  .topbar {
+    display: flex; align-items: center; gap: 14px;
+    padding-bottom: 18px; margin-bottom: 24px;
+    border-bottom: 2px solid var(--ink);
+  }
+  .logo {
+    display: flex; align-items: center; gap: 11px;
+    font-weight: 800; letter-spacing: -.02em; font-size: 21px;
+  }
+  .logo .mark {
+    width: 38px; height: 38px; border-radius: 9px;
+    background: var(--ink);
+    display: grid; place-items: center;
+    position: relative; flex: none;
+  }
+  .logo .mark::before {
+    content: ""; width: 16px; height: 16px; border-radius: 50%;
+    border: 3px solid var(--safety);
+  }
+  .logo .mark::after {
+    content: ""; position: absolute; width: 7px; height: 7px;
+    border-radius: 50%; background: var(--safety);
+  }
+  .logo b { color: var(--ink); }
+  .logo span { color: var(--safety-deep); }
+  .tagline {
+    margin-left: auto; font-size: 12.5px; color: var(--steel);
+    text-align: right; line-height: 1.3;
+  }
+  .tagline strong { color: var(--ink); display: block; font-size: 13px; }
+
+  .poc-flag {
+    display: inline-block; font-size: 10.5px; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase;
+    color: var(--safety-deep); background: #fff6e2;
+    border: 1px solid #f3dca0; border-radius: 5px;
+    padding: 3px 8px; margin-left: 12px; vertical-align: middle;
+  }
+
+  /* ---- Layout ---- */
+  .grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.05fr); gap: 28px; align-items: start; }
+  @media (max-width: 900px){ .grid { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--paper); border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: var(--shadow); overflow: hidden;
+  }
+  .panel-head {
+    padding: 16px 20px; border-bottom: 1px solid var(--line-soft);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .panel-head h2 { margin: 0; font-size: 15px; letter-spacing: -.01em; }
+  .panel-head .step {
+    font-size: 11px; font-weight: 700; color: #fff; background: var(--ink);
+    width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  }
+  .panel-body { padding: 20px; }
+
+  /* ---- Form ---- */
+  .fieldset { border: 0; margin: 0 0 18px; padding: 0; }
+  .fieldset > legend {
+    font-size: 11px; font-weight: 700; letter-spacing: .07em;
+    text-transform: uppercase; color: var(--safety-deep);
+    padding: 0; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px; width: 100%;
+  }
+  .fieldset > legend::after { content:""; flex:1; height:1px; background: var(--line); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .row.one { grid-template-columns: 1fr; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+  input, select, textarea {
+    font: inherit; font-size: 13.5px; color: var(--ink);
+    padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px;
+    background: #fcfdff; width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: 2px solid var(--safety); outline-offset: 1px; border-color: var(--safety);
+  }
+  textarea { resize: vertical; min-height: 58px; }
+
+  /* ---- Line items ---- */
+  .li-head, .li-row {
+    display: grid; grid-template-columns: 1.9fr .55fr .8fr 30px; gap: 8px; align-items: center;
+  }
+  .li-head { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--steel); font-weight: 700; margin-bottom: 7px; padding: 0 2px; }
+  .li-row { margin-bottom: 8px; }
+  .li-row input, .li-row select { padding: 8px 9px; font-size: 13px; }
+  .li-del {
+    border: 1px solid var(--line); background: #fff; color: var(--alarm);
+    border-radius: 7px; height: 34px; cursor: pointer; font-size: 16px; line-height: 1;
+  }
+  .li-del:hover { background: #fdecea; border-color: #e8b4ad; }
+  .add-li {
+    margin-top: 4px; border: 1px dashed var(--line); background: #fafbfd;
+    color: var(--ink-soft); border-radius: 8px; padding: 9px; width: 100%;
+    cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 600;
+  }
+  .add-li:hover { border-color: var(--safety); color: var(--safety-deep); }
+
+  .actions { display: flex; gap: 10px; margin-top: 6px; padding: 0 20px 20px; }
+  .btn-primary {
+    flex: 1; background: var(--ink); color: #fff; border: 0; border-radius: 9px;
+    padding: 13px; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer;
+    letter-spacing: .01em;
+  }
+  .btn-primary:hover { background: #0e1830; }
+  .btn-ghost {
+    background: #fff; color: var(--ink-soft); border: 1px solid var(--line);
+    border-radius: 9px; padding: 13px 16px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .btn-ghost:hover { border-color: var(--steel); }
+
+  /* ---- Invoice ---- */
+  .invoice-empty {
+    padding: 60px 30px; text-align: center; color: var(--steel);
+  }
+  .invoice-empty .ic {
+    width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 12px;
+    background: var(--line-soft); display: grid; place-items: center; font-size: 26px;
+  }
+  .invoice-empty p { margin: 4px 0; font-size: 13.5px; }
+  .invoice-empty .sub { font-size: 12px; color: #9aa6bd; }
+
+  .invoice { padding: 30px 30px 26px; display: none; }
+  .invoice.show { display: block; animation: rise .35s ease; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px);} to {opacity:1; transform:none;} }
+
+  .inv-top { display: flex; justify-content: space-between; align-items: flex-start;
+    border-bottom: 2px solid var(--ink); padding-bottom: 18px; margin-bottom: 18px; }
+  .inv-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+  .inv-brand .mark {
+    width: 34px; height: 34px; border-radius: 8px; background: var(--ink);
+    display: grid; place-items: center; position: relative; flex: none;
+  }
+  .inv-brand .mark::before { content:""; width: 14px; height: 14px; border-radius:50%; border: 3px solid var(--safety); }
+  .inv-brand .mark::after { content:""; position:absolute; width:6px; height:6px; border-radius:50%; background: var(--safety); }
+  .inv-brand span { color: var(--safety-deep); }
+  .inv-brand small { display:block; font-size: 10.5px; font-weight: 600; color: var(--steel); letter-spacing: .02em; }
+  .inv-meta { text-align: right; font-size: 12px; color: var(--ink-soft); }
+  .inv-meta .word { font-size: 22px; font-weight: 800; letter-spacing: .04em; color: var(--ink); margin-bottom: 4px; }
+  .inv-meta b { color: var(--ink); }
+
+  .inv-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
+  .party h4 { margin: 0 0 6px; font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--steel); }
+  .party .name { font-weight: 700; font-size: 14px; }
+  .party div { font-size: 12.5px; color: var(--ink-soft); }
+
+  .sys-strip {
+    background: #f8fafd; border: 1px solid var(--line-soft); border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 18px;
+    display: grid; grid-template-columns: repeat(4,1fr); gap: 10px;
+  }
+  .sys-strip .cell .k { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--steel); font-weight: 700; }
+  .sys-strip .cell .v { font-size: 13px; font-weight: 600; color: var(--ink); margin-top: 2px; }
+
+  table.inv { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+  table.inv thead th {
+    text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--steel); border-bottom: 1.5px solid var(--ink); padding: 0 0 8px;
+  }
+  table.inv thead th.num, table.inv tbody td.num { text-align: right; }
+  table.inv tbody td { padding: 11px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; vertical-align: top; }
+  table.inv tbody td .desc { font-weight: 600; }
+  table.inv tbody td .tag {
+    display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .03em;
+    padding: 1px 6px; border-radius: 4px; margin-right: 6px; vertical-align: 1px;
+  }
+  .tag.cal { background: #e3f2ea; color: var(--go); }
+  .tag.insp { background: #e7eefb; color: #2456b8; }
+  .tag.sensor { background: #fdeedb; color: var(--safety-deep); }
+  .tag.bump { background: #f0e9fa; color: #6b3fa0; }
+  .tag.labor { background: #eef1f6; color: var(--steel); }
+
+  .totals { margin-left: auto; width: 280px; margin-top: 8px; }
+  .totals .line { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; color: var(--ink-soft); }
+  .totals .line.grand {
+    border-top: 2px solid var(--ink); margin-top: 6px; padding-top: 12px;
+    font-size: 18px; font-weight: 800; color: var(--ink);
+  }
+  .totals .line.grand .amt { color: var(--safety-deep); }
+
+  .inv-notes { margin-top: 22px; border-top: 1px solid var(--line-soft); padding-top: 14px; }
+  .inv-notes h4 { margin: 0 0 6px; font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--steel); }
+  .inv-notes p { margin: 0; font-size: 12.5px; color: var(--ink-soft); white-space: pre-wrap; }
+  .inv-foot { margin-top: 22px; text-align: center; font-size: 11px; color: #9aa6bd; }
+  .inv-foot strong { color: var(--steel); }
+
+  .demo-note {
+    text-align: center; font-size: 11.5px; color: var(--steel);
+    margin-top: 22px; padding-top: 16px; border-top: 1px dashed var(--line);
+  }
+
+  /* ---- Phone ---- */
+  @media (max-width: 560px){
+    .wrap { padding: 18px 14px 48px; }
+    .topbar { flex-wrap: wrap; gap: 8px 12px; }
+    .tagline { margin-left: 0; text-align: left; width: 100%; order: 3; }
+    .poc-flag { margin-left: 0; }
+    .grid { gap: 18px; }
+    .panel-body { padding: 16px; }
+    .row, .row.one { grid-template-columns: 1fr; gap: 10px; }
+    /* line items: label each cell, stack qty+rate side by side */
+    .li-head { display: none; }
+    .li-row {
+      grid-template-columns: 1fr 1fr; gap: 8px;
+      padding: 12px; border: 1px solid var(--line-soft); border-radius: 10px;
+      background: #fafbfd; margin-bottom: 10px; position: relative;
+    }
+    .li-row .li-task { grid-column: 1 / -1; }
+    .li-row .li-qty::placeholder, .li-row .li-rate::placeholder { color: var(--steel); }
+    .li-del {
+      position: absolute; top: 8px; right: 8px; width: 28px; height: 28px;
+    }
+    .li-row .li-task { padding-right: 38px; }
+    .actions { flex-direction: column; padding: 0 16px 16px; }
+    .invoice { padding: 20px 16px; }
+    .inv-top { flex-direction: column; gap: 12px; }
+    .inv-meta { text-align: left; }
+    .inv-parties { grid-template-columns: 1fr; gap: 14px; }
+    .party[style] { text-align: left !important; }
+    .sys-strip { grid-template-columns: 1fr 1fr; }
+    .totals { width: 100%; }
+    table.inv tbody td { font-size: 12.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="logo">
+      <span class="mark"></span>
+      <span><b>INO</b>-<span>TEK</span></span>
+    </div>
+    <span class="poc-flag">Proof of concept</span>
+    <div class="tagline">
+      <strong>Field Service → Invoice</strong>
+      Gas detection · life safety · compliance
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <!-- ============ INTAKE ============ -->
+    <section class="panel" aria-label="Field intake form">
+      <div class="panel-head"><span class="step">1</span><h2>Field service report</h2></div>
+      <div class="panel-body">
+
+        <fieldset class="fieldset">
+          <legend>Site &amp; visit</legend>
+          <div class="row">
+            <div class="field">
+              <label for="cust">Customer</label>
+              <input id="cust" value="Lakeside Cannabis Co.">
+            </div>
+            <div class="field">
+              <label for="contact">Site contact</label>
+              <input id="contact" value="D. Marsh — Facilities">
+            </div>
+          </div>
+          <div class="row one">
+            <div class="field">
+              <label for="addr">Service address</label>
+              <input id="addr" value="4820 Industrial Pkwy, Building C, Wyandotte, MI 48192">
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="date">Service date</label>
+              <input id="date" type="date" value="2026-06-23">
+            </div>
+            <div class="field">
+              <label for="tech">Technician</label>
+              <input id="tech" value="R. Alvarez">
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="wo">Work order #</label>
+              <input id="wo" value="WO-2026-0488">
+            </div>
+            <div class="field">
+              <label for="po">Customer PO</label>
+              <input id="po" value="PO-7741">
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend>System serviced</legend>
+          <div class="row">
+            <div class="field">
+              <label for="area">Area / zone</label>
+              <input id="area" value="Extraction Room 2">
+            </div>
+            <div class="field">
+              <label for="gas">Gas(es) monitored</label>
+              <input id="gas" value="LEL Hydrocarbons / CO₂">
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="model">Detector make / model</label>
+              <input id="model" value="Ino-Tek GX-4 / MSA Ultima">
+            </div>
+            <div class="field">
+              <label for="sensors"># Sensors serviced</label>
+              <input id="sensors" type="number" value="6" min="0">
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend>Work performed</legend>
+          <div class="li-head">
+            <div>Task</div><div>Qty</div><div>Rate ($)</div><div></div>
+          </div>
+          <div id="items"></div>
+          <button type="button" class="add-li" id="addItem">+ Add line item</button>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend>Field observations</legend>
+          <div class="row one">
+            <div class="field">
+              <textarea id="notes">Sensor 3 showing slow drift on span check — flagged for replacement next service cycle. All audible/visual alarms tested functional. Calibration certs left on site.</textarea>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="generate">Generate invoice →</button>
+        <button class="btn-ghost" id="reset">Reset</button>
+      </div>
+    </section>
+
+    <!-- ============ INVOICE ============ -->
+    <section class="panel" aria-label="Generated invoice">
+      <div class="panel-head"><span class="step">2</span><h2>Mock invoice</h2></div>
+
+      <div class="invoice-empty" id="empty">
+        <div class="ic">🧾</div>
+        <p>No invoice yet.</p>
+        <p class="sub">Fill the field report and hit <b>Generate invoice</b>.</p>
+      </div>
+
+      <div class="invoice" id="invoice"></div>
+    </section>
+
+  </div>
+
+  <p class="demo-note">
+    Demo build · placeholder data · format is a best-guess pending real Ino-Tek field-note samples.
+  </p>
+</div>
+
+<script>
+const TASK_PRESETS = [
+  { label: "Sensor calibration (span + zero)", tag: "cal",    qty: 6, rate: 45 },
+  { label: "System inspection & function test", tag: "insp",  qty: 1, rate: 185 },
+  { label: "Sensor replacement — LEL element",  tag: "sensor",qty: 1, rate: 240 },
+  { label: "Bump test",                         tag: "bump",  qty: 6, rate: 18 },
+  { label: "Field labor (per hour)",            tag: "labor", qty: 2, rate: 125 },
+];
+const TAG_CLASS = { cal:"cal", insp:"insp", sensor:"sensor", bump:"bump", labor:"labor" };
+const TAG_TEXT  = { cal:"CAL", insp:"INSP", sensor:"SENSOR", bump:"BUMP", labor:"LABOR" };
+const TAX_RATE = 0.06; // MI placeholder
+
+const itemsEl = document.getElementById('items');
+
+function optionsHTML(selectedIdx){
+  return TASK_PRESETS.map((t,i)=>
+    `<option value="${i}" ${i===selectedIdx?'selected':''}>${t.label}</option>`
+  ).join('');
+}
+
+function addRow(presetIdx){
+  const p = TASK_PRESETS[presetIdx] || TASK_PRESETS[0];
+  const row = document.createElement('div');
+  row.className = 'li-row';
+  row.innerHTML = `
+    <select class="li-task">${optionsHTML(presetIdx)}</select>
+    <input class="li-qty"  type="number" min="0" step="1"   value="${p.qty}" aria-label="Quantity" placeholder="Qty">
+    <input class="li-rate" type="number" min="0" step="0.01" value="${p.rate}" aria-label="Rate" placeholder="Rate $">
+    <button type="button" class="li-del" title="Remove">×</button>`;
+  row.querySelector('.li-task').addEventListener('change', e=>{
+    const np = TASK_PRESETS[+e.target.value];
+    row.querySelector('.li-qty').value = np.qty;
+    row.querySelector('.li-rate').value = np.rate;
+  });
+  row.querySelector('.li-del').addEventListener('click', ()=> row.remove());
+  itemsEl.appendChild(row);
+}
+
+// seed three realistic lines
+[0,1,3].forEach(addRow);
+document.getElementById('addItem').addEventListener('click', ()=> addRow(0));
+
+function money(n){ return '$' + n.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function val(id){ return document.getElementById(id).value.trim(); }
+function fmtDate(d){
+  if(!d) return '—';
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-US',{month:'short', day:'numeric', year:'numeric'});
+}
+
+document.getElementById('generate').addEventListener('click', ()=>{
+  const rows = [...itemsEl.querySelectorAll('.li-row')].map(r=>{
+    const idx = +r.querySelector('.li-task').value;
+    const qty = parseFloat(r.querySelector('.li-qty').value) || 0;
+    const rate = parseFloat(r.querySelector('.li-rate').value) || 0;
+    const p = TASK_PRESETS[idx];
+    return { label:p.label, tag:p.tag, qty, rate, amt: qty*rate };
+  }).filter(r=> r.qty>0);
+
+  const subtotal = rows.reduce((s,r)=> s+r.amt, 0);
+  const tax = subtotal * TAX_RATE;
+  const total = subtotal + tax;
+
+  const invNo = 'INV-' + (val('wo').replace(/[^0-9]/g,'').slice(-4) || '0001');
+
+  const lineRows = rows.map(r=>`
+    <tr>
+      <td><span class="tag ${TAG_CLASS[r.tag]}">${TAG_TEXT[r.tag]}</span><span class="desc">${r.label}</span></td>
+      <td class="num">${r.qty}</td>
+      <td class="num">${money(r.rate)}</td>
+      <td class="num">${money(r.amt)}</td>
+    </tr>`).join('');
+
+  document.getElementById('invoice').innerHTML = `
+    <div class="inv-top">
+      <div class="inv-brand">
+        <span class="mark"></span>
+        <div>INO-<span>TEK</span>
+          <small>Gas Detection · Life Safety · Compliance</small>
+        </div>
+      </div>
+      <div class="inv-meta">
+        <div class="word">INVOICE</div>
+        <div><b>${invNo}</b></div>
+        <div>Issued ${fmtDate(val('date'))}</div>
+        <div>Terms: Net 30</div>
+      </div>
+    </div>
+
+    <div class="inv-parties">
+      <div class="party">
+        <h4>Bill to</h4>
+        <div class="name">${val('cust')||'—'}</div>
+        <div>${val('contact')||''}</div>
+        <div>${val('addr')||''}</div>
+      </div>
+      <div class="party" style="text-align:right">
+        <h4>Service reference</h4>
+        <div class="name">${val('wo')||'—'}</div>
+        <div>Customer PO: ${val('po')||'—'}</div>
+        <div>Technician: ${val('tech')||'—'}</div>
+      </div>
+    </div>
+
+    <div class="sys-strip">
+      <div class="cell"><div class="k">Area / Zone</div><div class="v">${val('area')||'—'}</div></div>
+      <div class="cell"><div class="k">Gas Monitored</div><div class="v">${val('gas')||'—'}</div></div>
+      <div class="cell"><div class="k">Detector</div><div class="v">${val('model')||'—'}</div></div>
+      <div class="cell"><div class="k">Sensors</div><div class="v">${val('sensors')||'—'}</div></div>
+    </div>
+
+    <table class="inv">
+      <thead><tr>
+        <th>Service performed</th>
+        <th class="num">Qty</th>
+        <th class="num">Rate</th>
+        <th class="num">Amount</th>
+      </tr></thead>
+      <tbody>${lineRows || '<tr><td colspan="4" style="color:#9aa6bd;padding:18px 0">No line items with quantity &gt; 0.</td></tr>'}</tbody>
+    </table>
+
+    <div class="totals">
+      <div class="line"><span>Subtotal</span><span>${money(subtotal)}</span></div>
+      <div class="line"><span>Sales tax (${(TAX_RATE*100).toFixed(0)}%)</span><span>${money(tax)}</span></div>
+      <div class="line grand"><span>Total due</span><span class="amt">${money(total)}</span></div>
+    </div>
+
+    <div class="inv-notes">
+      <h4>Field observations</h4>
+      <p>${(val('notes')||'—').replace(/</g,'&lt;')}</p>
+    </div>
+
+    <div class="inv-foot">
+      <strong>Ino-Tek, Inc.</strong> · Remit within 30 days · NFPA / IFC / IBC compliant service<br>
+      Questions? service@ino-tek.example · (734) 555-0142
+    </div>`;
+
+  document.getElementById('empty').style.display = 'none';
+  document.getElementById('invoice').classList.add('show');
+  document.querySelector('[aria-label="Generated invoice"]').scrollIntoView({behavior:'smooth', block:'nearest'});
+});
+
+document.getElementById('reset').addEventListener('click', ()=>{
+  document.getElementById('invoice').classList.remove('show');
+  document.getElementById('invoice').innerHTML = '';
+  document.getElementById('empty').style.display = 'block';
+});
+</script>
+</body>
+</html>
